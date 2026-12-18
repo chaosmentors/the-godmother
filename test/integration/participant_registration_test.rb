@@ -308,6 +308,25 @@ class ParticipantRegistrationTest < ActionDispatch::IntegrationTest
     assert_match /already/i, response.body.downcase
   end
 
+  test "email verification does not reset a manually advanced person" do
+    mentor = people(:mentor_unverified)
+    mentor.update_columns(state: Person.state_id(:done), has_conference_ticket: true)
+    group = Group.create!(label: 'manually matched', mentor: mentor)
+
+    assert_no_emails do
+      get "/verify_email/#{mentor.verification_token}"
+    end
+
+    assert_redirected_to root_path
+    follow_redirect!
+    assert_match /already/i, response.body.downcase
+
+    mentor.reload
+    assert_equal Person.state_id(:done), mentor.state
+    assert_nil mentor.validated_at
+    assert group.reload.done?
+  end
+
   # ===== SECURITY TESTS =====
 
   test "participants cannot register as godmother without authentication" do

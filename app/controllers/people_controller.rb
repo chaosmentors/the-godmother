@@ -148,9 +148,9 @@ class PeopleController < ApplicationController
     @person = Person.find_by(verification_token: params[:verification_token])
 
     if @person
-      if @person.validated_at.present?
+      if @person.validated_at.present? || @person.state_name != :unverified
         msg = { notice: t('people.email_already_verified') }
-      else @person.state_name == :unverified
+      else
         @person.state_name = :waiting
         @person.validated_at = Time.current
         @person.tags.each do |t|
